@@ -4,7 +4,7 @@
 
 这个项目把 Windows 上的 Qt 视觉应用迁移到 Orange Pi 5。迁移时保留桌面端的界面结构，将视频解码和模型推理放到板端执行。项目报告中，NanoTrack v2 的平均单次耗时为 **16.72 ms**，中位数为 **15.33 ms**。这两项数据描述模型测速，不能代表从相机采集到屏幕显示的延迟。
 
-[查看四组模型记录](docs/measurements.md) · [阅读可运行的 C++14 示例](examples/log_view.cpp)
+[查看四组模型记录](docs/measurements.md) · [Qt 画面显示](examples/canvas/canvas_demo.cpp) · [C++14 日志视图](examples/log_view.cpp)
 
 ## 移植过程中解决的三个问题
 
@@ -28,7 +28,25 @@ flowchart LR
 
 桌面开发环境使用 Qt 5.13 和 MSVC，板端采用 Qt 5.15.2 和 FFmpeg 4.3.6。模型选型经历四个阶段，具体数值、统计口径和缺失的证据见[性能记录](docs/measurements.md)。
 
-## 运行独立示例
+## 示例一 · Qt 视频画布
+
+窗口从 16∶9 改成正方形时，怎样铺满窗口又保留画面比例？[画布示例](examples/canvas/canvas_demo.cpp) 提取自项目的 `VideoCanvas` 显示逻辑。它生成一张 640 × 360 的色条和圆环图，拖动窗口时圆环保持圆形，多余的边缘由 Qt 裁掉。将窗口设为 360 × 360 时，左右各裁掉 140 像素。
+
+在装有 Qt 5 Widgets、qmake 和 C++14 编译器的 Linux 开发机上，从仓库根目录运行以下命令。
+
+```sh
+mkdir -p build/canvas
+cd build/canvas
+qmake ../../examples/canvas/canvas_demo.pro
+make
+QT_QPA_PLATFORM=offscreen ./canvas_demo --check
+# 有图形桌面时可打开窗口观察缩放效果
+./canvas_demo
+```
+
+本次在 Windows、Qt 5.13.2、MSVC 2017 下通过 4 项几何检查和 1 项离屏渲染检查。示例不需要摄像头或模型。上面的 Linux 命令未在本次验证中执行。
+
+## 示例二 · 有界日志与暂停显示
 
 从项目的日志界面提取一个容易被忽略的场景。用户向上滚动查看旧消息时，新消息仍然进入历史。恢复跟随时，可见行必须与当前过滤条件一致。示例使用标准库重写该逻辑，只需 C++14 编译器。
 
@@ -38,6 +56,16 @@ c++ -std=c++14 -Wall -Wextra examples/log_view.cpp -o log_view
 ```
 
 预期输出为 `PASS: 6 log-view checks`。示例已在 Windows MSVC 2017 编译运行。六项检查覆盖日志视图，不代表完整应用的回归结果。
+
+## 工程与归档
+
+| 范围 | 内容 | 核验方式 |
+| --- | --- | --- |
+| 公开仓库 | 项目说明、性能记录、两个可独立运行的代码示例 | 源码内含可重复执行的检查 |
+| 本地源码快照 | 52 个受版本控制的文件，包含应用源码、文档和测试 | 对照离线包中的同名文件逐字节核对 |
+| 本地离线包 | 共 60 个文件，额外包含 3 个 ONNX 文件、3 个 RKNN 文件、模型说明和校验清单 | ZIP 完整性检查及模型 SHA-256 校验 |
+
+归档验证针对本地文件的一致性。完整应用需要匹配的开发环境、平台运行库和硬件，未做全新环境恢复测试。
 
 ## 验证范围
 
