@@ -1,0 +1,4 @@
+build/
+models/
+*.pro.user*
+third_party/
